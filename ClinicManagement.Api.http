@@ -1,0 +1,70 @@
+@baseUrl = https://localhost:7001
+
+### 1. GET all → 200 + the 5 seeded clinics
+GET {{baseUrl}}/api/clinics
+Accept: application/json
+
+### 2. GET unknown id → 404
+GET {{baseUrl}}/api/clinics/999
+
+### 3. POST a new clinic → 201 + Location header
+POST {{baseUrl}}/api/clinics
+Content-Type: application/json
+
+{
+  "name": "Ophthalmology",
+  "specialty": "Eyes and vision",
+  "location": "Building C, Floor 2",
+  "phone": "0223456706"
+}
+
+### 4. POST with "id": 50 → 201, the id is ignored (CreateClinicDto has no Id)
+POST {{baseUrl}}/api/clinics
+Content-Type: application/json
+
+{
+  "id": 50,
+  "name": "Neurology",
+  "specialty": "Brain and nerves",
+  "location": "Building A, Floor 2",
+  "phone": "0223456707"
+}
+
+### 5. GET the Location URL from step 3 → 200 + the new clinic (use the id you got)
+GET {{baseUrl}}/api/clinics/6
+
+### 6. PUT with a new phone → 204
+PUT {{baseUrl}}/api/clinics/6
+Content-Type: application/json
+
+{
+  "name": "Ophthalmology",
+  "specialty": "Eyes and vision",
+  "location": "Building C, Floor 2",
+  "phone": "0229999999"
+}
+
+### 6b. PATCH status → 204 (switch the clinic off)
+PATCH {{baseUrl}}/api/clinics/6/status
+Content-Type: application/json
+
+{
+  "isActive": false
+}
+
+### 7a. DELETE → 204
+DELETE {{baseUrl}}/api/clinics/6
+
+### 7b. ...then GET it → 404
+GET {{baseUrl}}/api/clinics/6
+
+### 8. GET with a non-int id → 404 (the {id:int} constraint)
+GET {{baseUrl}}/api/clinics/abc
+
+### Extra failure: missing required fields → 400 (automatic, [ApiController])
+POST {{baseUrl}}/api/clinics
+Content-Type: application/json
+
+{
+  "name": ""
+}
