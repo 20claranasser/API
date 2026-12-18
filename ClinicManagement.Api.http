@@ -1,70 +1,189 @@
 @baseUrl = https://localhost:7001
 
-### 1. GET all → 200 + the 5 seeded clinics
-GET {{baseUrl}}/api/clinics
-Accept: application/json
+###############################################################
+# PATIENTS — the Session 02 Swagger checklist
+###############################################################
 
-### 2. GET unknown id → 404
-GET {{baseUrl}}/api/clinics/999
+### P1. GET all → 200 + the 6 seeded patients
+GET {{baseUrl}}/api/patients
 
-### 3. POST a new clinic → 201 + Location header
+### P2. GET unknown id → 404
+GET {{baseUrl}}/api/patients/999
+
+### P3. POST a new patient → 201 + Location header
+POST {{baseUrl}}/api/patients
+Content-Type: application/json
+
+{
+  "fullName": "Youssef Ibrahim",
+  "phone": "01023456707",
+  "email": "youssef.ibrahim@mail.com",
+  "dateOfBirth": "1995-04-12",
+  "gender": "Male"
+}
+
+### P4. POST with "gender": "Female" → 201, the response shows "Female", not 2
+POST {{baseUrl}}/api/patients
+Content-Type: application/json
+
+{
+  "fullName": "Sara Mahmoud",
+  "phone": "01123456708",
+  "email": null,
+  "dateOfBirth": "1995-09-03",
+  "gender": "Female"
+}
+
+### P5. GET the Location URL from P3 → 200 + the new patient (use the id you got)
+GET {{baseUrl}}/api/patients/7
+
+### P6. PUT with a new phone → 204
+PUT {{baseUrl}}/api/patients/7
+Content-Type: application/json
+
+{
+  "fullName": "Youssef Ibrahim",
+  "phone": "01099999907",
+  "email": "youssef.ibrahim@mail.com",
+  "dateOfBirth": "1995-04-12",
+  "gender": "Male"
+}
+
+### P7. PUT unknown id → 404
+PUT {{baseUrl}}/api/patients/999
+Content-Type: application/json
+
+{
+  "fullName": "Nobody",
+  "phone": "01000000000",
+  "dateOfBirth": "1990-01-01",
+  "gender": "Male"
+}
+
+### P8a. DELETE → 204
+DELETE {{baseUrl}}/api/patients/7
+
+### P8b. ...then GET it → 404
+GET {{baseUrl}}/api/patients/7
+
+### Extra: same phone as Ahmed Mahmoud → 409 (rule SC-3)
+POST {{baseUrl}}/api/patients
+Content-Type: application/json
+
+{
+  "fullName": "Copy Cat",
+  "phone": "01023456701",
+  "dateOfBirth": "1990-01-01",
+  "gender": "Male"
+}
+
+### Extra: gender not Male/Female → 400 (automatic)
+POST {{baseUrl}}/api/patients
+Content-Type: application/json
+
+{
+  "fullName": "Bad Gender",
+  "phone": "01000000001",
+  "dateOfBirth": "1990-01-01",
+  "gender": "Other"
+}
+
+### Extra: date of birth in the future → 400
+POST {{baseUrl}}/api/patients
+Content-Type: application/json
+
+{
+  "fullName": "Future Baby",
+  "phone": "01000000002",
+  "dateOfBirth": "2099-01-01",
+  "gender": "Female"
+}
+
+###############################################################
+# DOCTORS
+###############################################################
+
+### D1. GET all → 200 + the 8 seeded doctors (with clinicName, title as text)
+GET {{baseUrl}}/api/doctors
+
+### D2. GET unknown id → 404
+GET {{baseUrl}}/api/doctors/999
+
+### D3. POST a new doctor → 201 + Location
+POST {{baseUrl}}/api/doctors
+Content-Type: application/json
+
+{
+  "fullName": "Dr. Rana Fouad",
+  "email": "rana.fouad@clinic.com",
+  "phone": "01012345609",
+  "title": "Specialist",
+  "yearsOfExperience": 6,
+  "clinicId": 3
+}
+
+### D4. POST with clinic 99 → 400 (ProblemDetails)
+POST {{baseUrl}}/api/doctors
+Content-Type: application/json
+
+{
+  "fullName": "Dr. Lost",
+  "email": "lost@clinic.com",
+  "phone": "01012345610",
+  "title": "Resident",
+  "yearsOfExperience": 1,
+  "clinicId": 99
+}
+
+### D5. PUT → 204 (move doctor 9 to clinic 5)
+PUT {{baseUrl}}/api/doctors/9
+Content-Type: application/json
+
+{
+  "fullName": "Dr. Rana Fouad",
+  "email": "rana.fouad@clinic.com",
+  "phone": "01012345609",
+  "title": "Consultant",
+  "yearsOfExperience": 6,
+  "clinicId": 5
+}
+
+### D6. DELETE → 204
+DELETE {{baseUrl}}/api/doctors/9
+
+###############################################################
+# CLINICS — new error paths from Session 02
+###############################################################
+
+### C1. POST a clinic whose name exists → 409
 POST {{baseUrl}}/api/clinics
 Content-Type: application/json
 
 {
-  "name": "Ophthalmology",
-  "specialty": "Eyes and vision",
-  "location": "Building C, Floor 2",
-  "phone": "0223456706"
+  "name": "Cardiology",
+  "specialty": "Heart",
+  "location": "Building A, Floor 4",
+  "phone": "0223456799"
 }
 
-### 4. POST with "id": 50 → 201, the id is ignored (CreateClinicDto has no Id)
-POST {{baseUrl}}/api/clinics
+### C2. PUT clinic 2 with clinic 1's name → 409
+PUT {{baseUrl}}/api/clinics/2
 Content-Type: application/json
 
 {
-  "id": 50,
-  "name": "Neurology",
-  "specialty": "Brain and nerves",
-  "location": "Building A, Floor 2",
-  "phone": "0223456707"
+  "name": "Cardiology",
+  "specialty": "Children's health",
+  "location": "Building A, Floor 1",
+  "phone": "0223456702"
 }
 
-### 5. GET the Location URL from step 3 → 200 + the new clinic (use the id you got)
-GET {{baseUrl}}/api/clinics/6
+### C3. DELETE a clinic that still has doctors → 409
+DELETE {{baseUrl}}/api/clinics/1
 
-### 6. PUT with a new phone → 204
-PUT {{baseUrl}}/api/clinics/6
-Content-Type: application/json
-
-{
-  "name": "Ophthalmology",
-  "specialty": "Eyes and vision",
-  "location": "Building C, Floor 2",
-  "phone": "0229999999"
-}
-
-### 6b. PATCH status → 204 (switch the clinic off)
-PATCH {{baseUrl}}/api/clinics/6/status
+### C4. Deactivate it instead → 204
+PATCH {{baseUrl}}/api/clinics/1/status
 Content-Type: application/json
 
 {
   "isActive": false
-}
-
-### 7a. DELETE → 204
-DELETE {{baseUrl}}/api/clinics/6
-
-### 7b. ...then GET it → 404
-GET {{baseUrl}}/api/clinics/6
-
-### 8. GET with a non-int id → 404 (the {id:int} constraint)
-GET {{baseUrl}}/api/clinics/abc
-
-### Extra failure: missing required fields → 400 (automatic, [ApiController])
-POST {{baseUrl}}/api/clinics
-Content-Type: application/json
-
-{
-  "name": ""
 }

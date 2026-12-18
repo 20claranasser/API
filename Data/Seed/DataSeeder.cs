@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using ClinicManagement.Api.Entities;
 using Microsoft.EntityFrameworkCore;
 
@@ -6,26 +7,35 @@ namespace ClinicManagement.Api.Data.Seed;
 
 public static class DataSeeder
 {
-    // Applies pending migrations, then loads clinics.json once (only when the table is empty).
+    private static readonly JsonSerializerOptions Options = new()
+    {
+        PropertyNameCaseInsensitive = true,
+        Converters = { new JsonStringEnumConverter() }   // "Consultant", "Female" → enums
+    };
+
+    // Applies pending migrations, then loads each JSON file once (only when its table is empty).
+    // Order matters: doctors point to clinics by clinicId.
     public static async Task SeedAsync(ClinicDbContext context)
     {
         await context.Database.MigrateAsync();
 
-        if (await context.Clinics.AnyAsync())
-            return;
+        await SeedTableAsync(context, context.Clinics, "clinics.json");
+        await SeedTableAsync(context, context.Doctors, "doctors.json");
+        await SeedTableAsync(context, context.Patients, "patients.json");
+    }
 
-        var path = Path.Combine(AppContext.BaseDirectory, "Data", "SeedData", "clinics.json");
-        if (!File.Exists(path))
-            return;
+    private static async Task SeedTableAsync<T>(ClinicDbContext context, DbSet<T> set, string fileName)
+        where T : BaseEntity
+    {
+        if (await set.AnyAsync()) return;
 
-        var json = await File.ReadAllTextAsync(path);
-        var clinics = JsonSerializer.Deserialize<List<Clinic>>(json,
-            new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+        var path = Path.Combine(AppContext.BaseDirectory, "Data", "SeedData", fileName);
+        if (!File.Exists(path)) return;
 
-        if (clinics is { Count: > 0 })
-        {
-            await context.Clinics.AddRangeAsync(clinics);
-            await context.SaveChangesAsync();
-        }
+        var items = JsonSerializer.Deserialize<List<T>>(await File.ReadAllTextAsync(path), Options);
+        if (items is not { Count: > 0 }) return;
+
+        await set.AddRangeAsync(items);
+        await context.SaveChangesAsync();
     }
 }

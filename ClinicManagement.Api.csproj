@@ -15,9 +15,9 @@
     <PackageReference Include="Swashbuckle.AspNetCore" Version="7.2.0" />
   </ItemGroup>
 
-  <!-- Copy the seed file next to the built dll so the seeder can read it -->
+  <!-- Copy the seed files next to the built dll so the seeder can read them -->
   <ItemGroup>
-    <None Update="Data\SeedData\clinics.json">
+    <None Update="Data\SeedData\*.json">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
   </ItemGroup>
