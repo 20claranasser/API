@@ -1,0 +1,42 @@
+@ClinicManagementSystem_HostAddress = http://localhost:5282
+
+### Get all clinics
+GET {{ClinicManagementSystem_HostAddress}}/api/clinics
+Accept: application/json
+
+### Get all doctors
+GET {{ClinicManagementSystem_HostAddress}}/api/doctors
+Accept: application/json
+
+### Get doctor by id
+GET {{ClinicManagementSystem_HostAddress}}/api/doctors/1
+Accept: application/json
+
+### Create doctor
+POST {{ClinicManagementSystem_HostAddress}}/api/doctors
+Content-Type: application/json
+
+{
+  "fullName": "Dr. Mona Adel",
+  "email": "mona.adel@medicore.com",
+  "phone": "01005552187",
+  "title": "Specialist",
+  "yearsOfExperience": 8,
+  "clinicId": 1
+}
+
+### Update doctor
+PUT {{ClinicManagementSystem_HostAddress}}/api/doctors/1
+Content-Type: application/json
+
+{
+  "fullName": "Dr. Mona Adel",
+  "email": "mona.adel@medicore.com",
+  "phone": "01005552187",
+  "title": "Consultant",
+  "yearsOfExperience": 9,
+  "clinicId": 2
+}
+
+### Delete doctor
+DELETE {{ClinicManagementSystem_HostAddress}}/api/doctors/1

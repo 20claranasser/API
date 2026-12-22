@@ -1,6 +1,6 @@
-namespace ClinicManagement.Api.Entities;
+﻿namespace ClinicManagementSystem.Entities;
 
-public class Clinic : BaseEntity
+public class Clinic : BaseEntity<int>
 {
     public string Name { get; set; } = null!;
     public string Specialty { get; set; } = null!;
@@ -8,5 +8,5 @@ public class Clinic : BaseEntity
     public string Phone { get; set; } = null!;
     public bool IsActive { get; set; } = true;
 
-    public ICollection<Doctor> Doctors { get; set; } = new List<Doctor>();
+    public ICollection<Doctor> Doctors { get; set; } = [];
 }

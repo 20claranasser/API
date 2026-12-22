@@ -1,48 +1,53 @@
-using System.Text.Json.Serialization;
-using ClinicManagement.Api.Data;
-using ClinicManagement.Api.Data.Seed;
-using ClinicManagement.Api.Handlers;
-using ClinicManagement.Api.Repositories;
-using ClinicManagement.Api.Services;
+using ClinicManagementSystem;
+using ClinicManagementSystem.Contexts;
+using ClinicManagementSystem.Exceptions;
+using ClinicManagementSystem.Profiles;
+using ClinicManagementSystem.Repositories.Classes;
+using ClinicManagementSystem.Repositories.Interfaces;
+using ClinicManagementSystem.Services.Classes;
+using ClinicManagementSystem.Services.Interfaces;
+using ClinicManagementSystem.Validators.Patients;
+using FluentValidation;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// ---- Services ----
-builder.Services.AddControllers()
-    .AddJsonOptions(o =>
-        // Enums travel as text both ways: send "Female", read back "Female" (not 2)
-        o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+// Add services to the container.
 
-builder.Services.AddDbContext<ClinicDbContext>(options =>
-    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
+builder.Services.AddControllers(); // Reigster Built-in Web Api Services
+// Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
+builder.Services.AddSwaggerGen();
 
-builder.Services.AddScoped(typeof(IGenericRepository<>), typeof(GenericRepository<>));
+builder.Services.AddScoped(typeof(IGenericRepository<,>), typeof(GenericRepository<,>));
 builder.Services.AddScoped<IClinicService, ClinicService>();
+builder.Services.AddScoped<IDoctorRepository, DoctorRepository>();
+builder.Services.AddScoped<IAppointmentRepository, AppointmentRepository>();
 builder.Services.AddScoped<IDoctorService, DoctorService>();
 builder.Services.AddScoped<IPatientService, PatientService>();
+builder.Services.AddScoped<IAppointmentService, AppointmentService>();
 
-// Global error handling: one ProblemDetails shape for every error
-builder.Services.AddProblemDetails();
-builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
+builder.Services.AddAutoMapper(config =>
+{
+    config.AddProfile(new MappingProfile());
+});
 
-builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen();
+builder.Services.AddDbContext<ClinicDbContext>(config =>
+{
+    config.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection"));
+});
+
+
+builder.Services.AddExceptionHandler<GlobalExceptionHander>().AddProblemDetails();
+
+builder.Services.AddValidatorsFromAssemblyContaining<CreatePatientDtoValidator>(); // To Add All Validators
 
 var app = builder.Build();
 
-// ---- Migrate + seed clinics, doctors, patients on startup ----
-using (var scope = app.Services.CreateScope())
-{
-    var context = scope.ServiceProvider.GetRequiredService<ClinicDbContext>();
-    await DataSeeder.SeedAsync(context);
-}
+await app.MigrateAndSeedAsnyc();
 
-// ---- Pipeline ----
-// First, so it wraps everything after it: middleware only catches what runs after it.
 app.UseExceptionHandler();
-app.UseStatusCodePages();   // bare 404/405 from routing also come back as ProblemDetails
 
+// Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
@@ -50,7 +55,9 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+
 app.UseAuthorization();
+
 app.MapControllers();
 
 app.Run();

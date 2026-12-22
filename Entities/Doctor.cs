@@ -1,6 +1,8 @@
-namespace ClinicManagement.Api.Entities;
+using ClinicManagementSystem.Entities.Enums;
 
-public class Doctor : BaseEntity
+namespace ClinicManagementSystem.Entities;
+
+public class Doctor : BaseEntity<int>
 {
     public string FullName { get; set; } = null!;
     public string Email { get; set; } = null!;
@@ -10,4 +12,6 @@ public class Doctor : BaseEntity
 
     public int ClinicId { get; set; }
     public Clinic Clinic { get; set; } = null!;
+
+    public ICollection<Appointment> Appointments { get; set; }
 }
