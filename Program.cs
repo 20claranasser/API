@@ -6,11 +6,19 @@ using ClinicManagementSystem.Repositories.Classes;
 using ClinicManagementSystem.Repositories.Interfaces;
 using ClinicManagementSystem.Services.Classes;
 using ClinicManagementSystem.Services.Interfaces;
+using ClinicManagementSystem.Settings;
 using ClinicManagementSystem.Validators.Patients;
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
+using Serilog;
 
 var builder = WebApplication.CreateBuilder(args);
+
+// Serilog replaces the built-in providers, levels and sinks come from the "Serilog" section in appsettings
+builder.Services.AddSerilog((services, logger) => logger
+    .ReadFrom.Configuration(builder.Configuration)
+    .ReadFrom.Services(services));
 
 // Add services to the container.
 
@@ -25,6 +33,16 @@ builder.Services.AddScoped<IAppointmentRepository, AppointmentRepository>();
 builder.Services.AddScoped<IDoctorService, DoctorService>();
 builder.Services.AddScoped<IPatientService, PatientService>();
 builder.Services.AddScoped<IAppointmentService, AppointmentService>();
+
+// Holiday API: settings + typed HttpClient
+builder.Services.Configure<HolidayApiSettings>(builder.Configuration.GetSection("HolidayApi"));
+
+builder.Services.AddHttpClient<IHolidayService, HolidayService>((sp, client) =>
+{
+    var settings = sp.GetRequiredService<IOptions<HolidayApiSettings>>().Value;
+    client.BaseAddress = new Uri(settings.BaseUrl);
+    client.Timeout = TimeSpan.FromSeconds(5);
+});
 
 builder.Services.AddAutoMapper(config =>
 {

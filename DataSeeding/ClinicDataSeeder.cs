@@ -14,7 +14,7 @@ public static class ClinicDataSeeder
         {
             var clinics = LoadFromJson<Clinic>(folderPath, "clinics.json");
             dbContext.Clinics.AddRange(clinics);
-            logger.LogInformation($"Seeded {clinics.Count} Clinic");
+            logger.LogInformation("Seeded {Count} Clinic", clinics.Count);
         }
 
 
@@ -22,14 +22,14 @@ public static class ClinicDataSeeder
         {
             var doctors = LoadFromJson<Doctor>(folderPath, "doctors.json");
             dbContext.Doctors.AddRange(doctors);
-            logger.LogInformation($"Seeded {doctors.Count} Doctors");
+            logger.LogInformation("Seeded {Count} Doctors", doctors.Count);
         }
 
         if (!await dbContext.Patients.AnyAsync())
         {
             var patients = LoadFromJson<Patient>(folderPath, "patients.json");
             dbContext.Patients.AddRange(patients);
-            logger.LogInformation($"Seeded {patients.Count} Patients");
+            logger.LogInformation("Seeded {Count} Patients", patients.Count);
         }
 
 

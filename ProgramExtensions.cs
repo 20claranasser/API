@@ -17,7 +17,7 @@ public static class ProgramExtensions
 
         if (pendings.Count > 0)
         {
-            logger.LogInformation($"Applying {pendings.Count} pending migrations");
+            logger.LogInformation("Applying {Count} pending migrations", pendings.Count);
             await dbContext.Database.MigrateAsync();
         }
 

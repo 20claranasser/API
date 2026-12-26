@@ -40,3 +40,31 @@ Content-Type: application/json
 
 ### Delete doctor
 DELETE {{ClinicManagementSystem_HostAddress}}/api/doctors/1
+
+### Book on a public holiday - 409 + Warning in the log
+POST {{ClinicManagementSystem_HostAddress}}/api/appointments
+Content-Type: application/json
+
+{
+  "patientId": 1,
+  "doctorId": 1,
+  "startTime": "2027-01-07T10:00:00",
+  "durationMinutes": 30
+}
+
+### Book on a normal day - 201 (send it twice: the second is 409)
+POST {{ClinicManagementSystem_HostAddress}}/api/appointments
+Content-Type: application/json
+
+{
+  "patientId": 1,
+  "doctorId": 1,
+  "startTime": "2027-01-12T10:00:00",
+  "durationMinutes": 30
+}
+
+### Cancel appointment - 204
+POST {{ClinicManagementSystem_HostAddress}}/api/appointments/1/cancel
+
+### Complete appointment - 204 only if it is Scheduled and already started, otherwise 409
+POST {{ClinicManagementSystem_HostAddress}}/api/appointments/1/complete
