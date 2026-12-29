@@ -22,7 +22,7 @@ namespace ClinicManagementSystem.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
-            modelBuilder.Entity("ClinicManagementSystem.Appointment", b =>
+            modelBuilder.Entity("ClinicManagementSystem.Entities.Appointment", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -41,6 +41,9 @@ namespace ClinicManagementSystem.Migrations
 
                     b.Property<int>("PatientId")
                         .HasColumnType("int");
+
+                    b.Property<DateTime?>("ReminderSentAt")
+                        .HasColumnType("datetime2");
 
                     b.Property<DateTime>("StartTime")
                         .HasColumnType("datetime2");
@@ -192,7 +195,7 @@ namespace ClinicManagementSystem.Migrations
                     b.ToTable("Patients");
                 });
 
-            modelBuilder.Entity("ClinicManagementSystem.Appointment", b =>
+            modelBuilder.Entity("ClinicManagementSystem.Entities.Appointment", b =>
                 {
                     b.HasOne("ClinicManagementSystem.Entities.Doctor", "Doctor")
                         .WithMany("Appointments")

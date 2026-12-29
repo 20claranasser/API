@@ -3,9 +3,11 @@ using ClinicManagementSystem.DTOs.Appointments;
 using ClinicManagementSystem.Entities;
 using ClinicManagementSystem.Entities.Enums;
 using ClinicManagementSystem.Exceptions;
+using ClinicManagementSystem.Jobs;
 using ClinicManagementSystem.Repositories.Classes;
 using ClinicManagementSystem.Repositories.Interfaces;
 using ClinicManagementSystem.Services.Interfaces;
+using Hangfire;
 using System.Diagnostics.CodeAnalysis;
 
 namespace ClinicManagementSystem.Services.Classes;
@@ -15,6 +17,7 @@ public class AppointmentService(
     IDoctorRepository doctorRepository,
     IGenericRepository<Patient, int> patientRepository,
     IHolidayService holidayService,
+    IBackgroundJobClient backgroundJobClient,
     IMapper mapper,
     ILogger<AppointmentService> logger
     ) : IAppointmentService
@@ -62,6 +65,8 @@ public class AppointmentService(
         logger.LogInformation("Appointment {AppointmentId} booked for patient {PatientId} with doctor {DoctorId} at {StartTime}",
             appointment.Id, dto.PatientId, dto.DoctorId, dto.StartTime);
 
+        QueueConfirmationEmail(appointment.Id);
+
         return mapper.Map<AppointmentDto>(await appointmentRepository.GetByIdWithDetailsAsync(appointment.Id, ct));
     }
     public async Task<bool> CancelAsync(int id, CancellationToken ct = default)
@@ -101,6 +106,20 @@ public class AppointmentService(
 
         logger.LogInformation("Appointment {AppointmentId} completed", id);
         return true;
+    }
+
+    // Only saves the job, Hangfire sends the email later. The appointment is already booked here,
+    // so a failure to save the job is logged and the client still gets 201
+    private void QueueConfirmationEmail(int appointmentId)
+    {
+        try
+        {
+            backgroundJobClient.Enqueue<AppointmentEmailJobs>(J => J.SendConfirmationAsync(appointmentId, CancellationToken.None));
+        }
+        catch (BackgroundJobClientException ex)
+        {
+            logger.LogError(ex, "Could not queue the confirmation email for appointment {AppointmentId}", appointmentId);
+        }
     }
 
     // Every rejected booking leaves a Warning in the log, then the client gets 409

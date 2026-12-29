@@ -1,6 +1,10 @@
 ﻿using ClinicManagementSystem.Contexts;
 using ClinicManagementSystem.DataSeeding;
+using ClinicManagementSystem.Jobs;
+using ClinicManagementSystem.Settings;
+using Hangfire;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 namespace ClinicManagementSystem;
 
@@ -24,6 +28,24 @@ public static class ProgramExtensions
         var folderPath = Path.Combine(app.Environment.ContentRootPath, "DataSeeding", "Files");
 
         await ClinicDataSeeder.SeedAsync(dbContext, folderPath, logger);
+
+        return app;
+    }
+
+    // AddOrUpdate uses the job id as a key, so a restart updates the same job and doesn't add a second one
+    public static WebApplication ScheduleRecurringJobs(this WebApplication app)
+    {
+        var recurringJobs = app.Services.GetRequiredService<IRecurringJobManager>();
+        var settings = app.Services.GetRequiredService<IOptions<JobSettings>>().Value;
+
+        // The cron is read in UTC by default, but the appointments are saved in the clinic's local time
+        var options = new RecurringJobOptions { TimeZone = TimeZoneInfo.Local };
+
+        recurringJobs.AddOrUpdate<NoShowJob>("no-show",
+            J => J.RunAsync(CancellationToken.None), settings.NoShowCron, options);
+
+        recurringJobs.AddOrUpdate<AppointmentEmailJobs>("appointment-reminders",
+            J => J.QueueRemindersAsync(CancellationToken.None), settings.ReminderCron, options);
 
         return app;
     }

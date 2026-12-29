@@ -68,3 +68,11 @@ POST {{ClinicManagementSystem_HostAddress}}/api/appointments/1/cancel
 
 ### Complete appointment - 204 only if it is Scheduled and already started, otherwise 409
 POST {{ClinicManagementSystem_HostAddress}}/api/appointments/1/complete
+
+### Session 05 - Hangfire dashboard: open http://localhost:5282/hangfire in the browser
+
+### Session 05 - Liveness: always 200 while the app runs
+GET {{ClinicManagementSystem_HostAddress}}/health/live
+
+### Session 05 - Readiness: 200 Healthy / 200 Degraded (holiday API down) / 503 Unhealthy (database down)
+GET {{ClinicManagementSystem_HostAddress}}/health/ready

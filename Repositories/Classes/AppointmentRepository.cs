@@ -51,6 +51,42 @@ public class AppointmentRepository(ClinicDbContext dbContext) : GenericRepositor
                    .ToListAsync(ct);
     }
 
+    public Task<int> CountMissedAsync(DateTime now, CancellationToken ct = default)
+    {
+        return dbContext.Appointments.CountAsync(A => A.Status == AppointmentStatus.Scheduled && A.EndTime <= now, ct);
+    }
+
+    // One SQL UPDATE, no entities are loaded. Returns the number of changed rows.
+    public Task<int> MarkNoShowsAsync(DateTime now, CancellationToken ct = default)
+    {
+        return dbContext.Appointments
+                   .Where(A => A.Status == AppointmentStatus.Scheduled && A.EndTime <= now)
+                   .ExecuteUpdateAsync(S => S.SetProperty(A => A.Status, AppointmentStatus.NoShow), ct);
+    }
+
+    public Task<List<int>> GetIdsWithoutReminderAsync(DateOnly date, CancellationToken ct = default)
+    {
+        var dayStart = date.ToDateTime(TimeOnly.MinValue);
+        var dayEnd = dayStart.AddDays(1);
+
+        return dbContext.Appointments
+                   .Where(A => A.Status == AppointmentStatus.Scheduled
+                       && A.ReminderSentAt == null
+                       && A.Patient.Email != null
+                       && A.StartTime >= dayStart
+                       && A.StartTime < dayEnd)
+                   .Select(A => A.Id)
+                   .ToListAsync(ct);
+    }
+
+    // Updates only this column, so it can't overwrite a status that changed while the email was being sent
+    public Task<int> MarkReminderSentAsync(int id, DateTime sentAt, CancellationToken ct = default)
+    {
+        return dbContext.Appointments
+                   .Where(A => A.Id == id)
+                   .ExecuteUpdateAsync(S => S.SetProperty(A => A.ReminderSentAt, sentAt), ct);
+    }
+
     public async Task<IEnumerable<Appointment>> SearchAsync(int? doctorId, DateOnly? date, CancellationToken ct = default)
     {
         var query = dbContext.Appointments.Include(A => A.Patient).Include(A => A.Doctor).ThenInclude(D => D.Clinic).AsNoTracking();

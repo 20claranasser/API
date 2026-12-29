@@ -11,4 +11,5 @@ public class Appointment : BaseEntity<int>
     public DateTime StartTime { get; set; }
     public DateTime EndTime { get; set; }
     public AppointmentStatus Status { get; set; } = AppointmentStatus.Scheduled;
+    public DateTime? ReminderSentAt { get; set; } // null = the reminder email is not sent yet
 }
